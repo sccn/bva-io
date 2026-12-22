@@ -6,6 +6,9 @@
 %
 % Inputs:
 %   filename       - file name
+%   The MATLAB export must contain Channels (a structure with a Name field),
+%   SampleRate, SegmentCount, t and one variable per channel.
+%   For Brain Vision recordings (.vhdr), use pop_loadbv instead.
 %
 % Outputs:
 %   OUTEEG         - EEGLAB data structure
@@ -45,6 +48,29 @@ function [EEG, com] =  pop_loadbva(filename)
     EEG = eeg_emptyset;
     bva = load(filename, '-mat');
     allfields = fieldnames(bva);
+    required = { 'Channels' 'SampleRate' 'SegmentCount' 't' };
+    if ~isempty(setdiff(required, allfields)) || ~isstruct(bva.Channels) || ~isfield(bva.Channels, 'Name')
+        found = allfields(1:min(10, end));
+        if isempty(found)
+            foundtxt = '(none)';
+        else
+            foundtxt = sprintf('%s, ', found{:});
+            foundtxt = foundtxt(1:end-2);
+        end;
+        if length(allfields) > 10
+            foundtxt = [ foundtxt sprintf(' ... (%d variables in total)', length(allfields)) ];
+        end;
+        error('pop_loadbva:notBVAfile', [ ...
+            'This file is not a Brain Vision Analyzer MATLAB export.' 10 ...
+            'Variables expected: Channels (structure with a "Name" field), SampleRate, SegmentCount, t' 10 ...
+            'and one variable per channel.' 10 ...
+            'Variables found: %s' 10 ...
+            'To import a Brain Vision recording, use menu File > Import data > Using EEGLAB functions' 10 ...
+            'and plugins > From Brain Vis. Rec. .vhdr or .ahdr file (pop_loadbv). To import a plain data' 10 ...
+            'matrix, use menu File > Import data > Using EEGLAB functions and plugins > From ASCII/float' 10 ...
+            'file or MATLAB array (pop_importdata). To load an EEGLAB dataset, use menu File > Load' 10 ...
+            'existing dataset (pop_loadset)' ], foundtxt);
+    end;
     chanstruct = bva.Channels;
     channames  = lower({ chanstruct.Name });
     for index = 1:length(allfields)
