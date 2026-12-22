@@ -85,10 +85,10 @@ function [EEG, com] =  pop_loadbva(filename)
           else
               disp(['Warning: channel ''' lower(allfields{index}) ''' not in channel location structure']);
               count = length(chanstruct)+1;
-              chanstruct(end+1).Name   = allfields{index};
-              chanstruct(end+1).Phi    = [];
-              chanstruct(end+1).Theta  = [];
-              chanstruct(end+1).Radius = [];
+              chanstruct(count).Name   = allfields{index};
+              chanstruct(count).Phi    = [];
+              chanstruct(count).Theta  = [];
+              chanstruct(count).Radius = [];
           end;
           if bva.SegmentCount > 1
               EEG.data(count,:,:) = getfield(bva, allfields{index})';
