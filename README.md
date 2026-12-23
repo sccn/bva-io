@@ -4,6 +4,8 @@ This repository is a plugin for EEGLAB to import/export
 Brain Vision Analyzer EEG data files.
 
 # Version history
+v1.76 - pop_loadbva explains why a MATLAB file is not a Brain Vision Analyzer export and which import function to use; channel labels are kept when a data channel is not listed in Channels
+
 v1.75 - Minor fix to write files containing "." characters
 
 v1.74 - Avoid crashing when marker file is empty
