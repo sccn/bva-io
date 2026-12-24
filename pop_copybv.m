@@ -123,7 +123,7 @@ copyfile(datafile_in, fullfile(outputpath, DataFile));
 
 % update com
 com = sprintf('pop_copybv( ''%s'', ''%s'' );', ...
-    fullfile(hdrpath,hdr_file,hdr_extension), fullfile(outputpath,outputfile,hdr_extension) );
+    hdrfile_in, fullfile(outputpath, [outputfile hdr_extension]) );
 
 function out_text = bv_text_catcher(in_text, DataFile, MarkerFile)
     % bv_text_catcher() - checks information in a line of text from a .vhdr or
