@@ -149,9 +149,9 @@ function out_text = bv_text_catcher(in_text, DataFile, MarkerFile)
     end
     
     
-    if all(ismember('DataFile=',in_text)) % DataFile replace
+    if strncmpi(strtrim(in_text), 'DataFile=', 9) % DataFile replace
         out_text = sprintf('DataFile=%s', DataFile);
-    elseif all(ismember('MarkerFile=', in_text)) % MarkerFile replace
+    elseif strncmpi(strtrim(in_text), 'MarkerFile=', 11) % MarkerFile replace
         out_text = sprintf('MarkerFile=%s', MarkerFile);
     else % Otherwise simply pass it in
         out_text = in_text;
