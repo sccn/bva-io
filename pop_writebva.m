@@ -181,9 +181,11 @@ if ~isempty(EEG.event)
     % rename latency events
     % ---------------------
     time0ind = [];
-    for index = 1:length(EEG.event)
-        if mod( EEG.event(index).latency, EEG.pnts) == -EEG.xmin*EEG.srate+1
-            time0ind = [ time0ind index ];
+    if EEG.trials > 1
+        for index = 1:length(EEG.event)
+            if mod( EEG.event(index).latency, EEG.pnts) == -EEG.xmin*EEG.srate+1
+                time0ind = [ time0ind index ];
+            end
         end
     end
     for index = length(time0ind):-1:1
