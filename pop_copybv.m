@@ -75,10 +75,10 @@ if exist(mrkfile_in, 'file') ~= 2
     error('pop_copybv:fileNotFound', 'Marker file not found: %s', mrkfile_in);
 end
 
-hdr = readbvconf(hdrpath, [hdr_file hdr_extension]);
+datafile = bv_datafile(hdrfile_in);
 datafile_in = fullfile(hdrpath, [hdr_file '.eeg']);
-if isfield(hdr.commoninfos, 'datafile')
-    datafile = fullfile(hdrpath, hdr.commoninfos.datafile);
+if ~isempty(datafile)
+    datafile = fullfile(hdrpath, datafile);
     if exist(datafile, 'file') == 2
         datafile_in = datafile;
     elseif exist(datafile_in, 'file') ~= 2
@@ -161,6 +161,21 @@ end
 
 
 end % of function
+
+function datafile = bv_datafile(hdrfile)
+    % Read only DataFile, since readbvconf can fail on blank lines in Octave.
+    datafile = '';
+    [fid, cleanup] = bv_openfile(hdrfile, 'r');
+    this_line = fgetl(fid);
+    while ischar(this_line)
+        this_line = strtrim(this_line);
+        if strncmpi(this_line, 'DataFile=', 9)
+            datafile = this_line(10:end);
+            return
+        end
+        this_line = fgetl(fid);
+    end
+end
 
 function [fid, cleanup] = bv_openfile(filename, mode)
     [fid, message] = fopen(filename, mode);
