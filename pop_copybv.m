@@ -1,6 +1,8 @@
 % pop_copybv - copy a Brain Vision file set and updates the appropriate
 % file names (DataFile and MarkerFile lines) in .vhdr (or .ahdr) and .vmrk
-% (or .amrk) files with a new file name
+% (or .amrk) files with a new file name. The copy keeps the extension of
+% the data file named by DataFile in the header. If that file is missing,
+% the data file defaults to <header name>.eeg.
 % 
 % Usage:
 %   >> [com] = pop_copybv();   % a window pops up for input file and output files
@@ -63,16 +65,40 @@ switch hdr_extension
         error(['Only vhdr and ahdr files are handled: extension ' hdr_extension ' not recognized.'])
 end
 
+% Locate all three input files before creating any output
+hdrfile_in = fullfile(hdrpath, [hdr_file hdr_extension]);
+mrkfile_in = fullfile(hdrpath, [hdr_file mrk_extension]);
+if exist(hdrfile_in, 'file') ~= 2
+    error('pop_copybv:fileNotFound', 'Header file not found: %s', hdrfile_in);
+end
+if exist(mrkfile_in, 'file') ~= 2
+    error('pop_copybv:fileNotFound', 'Marker file not found: %s', mrkfile_in);
+end
+
+datafile = bv_datafile(hdrfile_in);
+datafile_in = fullfile(hdrpath, [hdr_file '.eeg']);
+if ~isempty(datafile)
+    datafile = fullfile(hdrpath, datafile);
+    if exist(datafile, 'file') == 2
+        datafile_in = datafile;
+    elseif exist(datafile_in, 'file') ~= 2
+        error('pop_copybv:fileNotFound', 'Data file not found: %s or %s', datafile, datafile_in);
+    end
+elseif exist(datafile_in, 'file') ~= 2
+    error('pop_copybv:fileNotFound', 'Data file not found: %s', datafile_in);
+end
+[~, dat_name, dat_extension] = fileparts(datafile_in);
+
 % Open input hdr and mrk files for reading
-vhdr_in = fopen( fullfile(hdrpath, [hdr_file hdr_extension]), 'r' );
-vmrk_in = fopen( fullfile(hdrpath, [hdr_file mrk_extension]), 'r' );
+[vhdr_in, close_hdr_in] = bv_openfile(hdrfile_in, 'r');
+[vmrk_in, close_mrk_in] = bv_openfile(mrkfile_in, 'r');
 
 % Open output paths for writing
-vhdr_out = fopen( fullfile(outputpath, [outputfile hdr_extension]), 'w' );
-vmrk_out = fopen( fullfile(outputpath, [outputfile mrk_extension]), 'w' );
+[vhdr_out, close_hdr_out] = bv_openfile(fullfile(outputpath, [outputfile hdr_extension]), 'w');
+[vmrk_out, close_mrk_out] = bv_openfile(fullfile(outputpath, [outputfile mrk_extension]), 'w');
 
 % File output names for .vhdr
-DataFile = [ outputfile '.eeg' ];
+DataFile = [ outputfile dat_extension ];
 MarkerFile = [ outputfile mrk_extension ];
 
 % Update header header
@@ -91,16 +117,13 @@ while ~feof(vmrk_in)
     fwrite(vmrk_out,sprintf('%s\n',this_line));
 end
 
-% Simply copy the .eeg file
-disp('pop_copybv(): copying data (.eeg) file');
-copyfile(fullfile(hdrpath, [hdr_file '.eeg']), fullfile(outputpath, [outputfile '.eeg']));
-        
-% Close files
-fclose('all');
+% Copy the data file
+disp(['pop_copybv(): copying data file ' dat_name dat_extension]);
+copyfile(datafile_in, fullfile(outputpath, DataFile));
 
 % update com
 com = sprintf('pop_copybv( ''%s'', ''%s'' );', ...
-    fullfile(hdrpath,hdr_file,hdr_extension), fullfile(outputpath,outputfile,hdr_extension) );
+    hdrfile_in, fullfile(outputpath, [outputfile hdr_extension]) );
 
 function out_text = bv_text_catcher(in_text, DataFile, MarkerFile)
     % bv_text_catcher() - checks information in a line of text from a .vhdr or
@@ -126,9 +149,9 @@ function out_text = bv_text_catcher(in_text, DataFile, MarkerFile)
     end
     
     
-    if all(ismember('DataFile=',in_text)) % DataFile replace
+    if strncmpi(strtrim(in_text), 'DataFile=', 9) % DataFile replace
         out_text = sprintf('DataFile=%s', DataFile);
-    elseif all(ismember('MarkerFile=', in_text)) % MarkerFile replace
+    elseif strncmpi(strtrim(in_text), 'MarkerFile=', 11) % MarkerFile replace
         out_text = sprintf('MarkerFile=%s', MarkerFile);
     else % Otherwise simply pass it in
         out_text = in_text;
@@ -138,4 +161,27 @@ end
 
 
 end % of function
+
+function datafile = bv_datafile(hdrfile)
+    % Read only DataFile, since readbvconf can fail on blank lines in Octave.
+    datafile = '';
+    [fid, cleanup] = bv_openfile(hdrfile, 'r');
+    this_line = fgetl(fid);
+    while ischar(this_line)
+        this_line = strtrim(this_line);
+        if strncmpi(this_line, 'DataFile=', 9)
+            datafile = this_line(10:end);
+            return
+        end
+        this_line = fgetl(fid);
+    end
+end
+
+function [fid, cleanup] = bv_openfile(filename, mode)
+    [fid, message] = fopen(filename, mode);
+    if fid == -1
+        error('pop_copybv:openFailed', 'Cannot open %s: %s', filename, message);
+    end
+    cleanup = onCleanup(@() fclose(fid));
+end
 
