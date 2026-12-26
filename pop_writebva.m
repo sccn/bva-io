@@ -183,7 +183,8 @@ if ~isempty(EEG.event)
     time0ind = [];
     if EEG.trials > 1
         for index = 1:length(EEG.event)
-            if mod( EEG.event(index).latency, EEG.pnts) == -EEG.xmin*EEG.srate+1
+            % tolerance of 0.1 sample: latencies read from a file are rounded
+            if abs(mod( EEG.event(index).latency, EEG.pnts) - (-EEG.xmin*EEG.srate+1)) < 0.1
                 time0ind = [ time0ind index ];
             end
         end
