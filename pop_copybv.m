@@ -1,8 +1,9 @@
 % pop_copybv - copy a Brain Vision file set and updates the appropriate
 % file names (DataFile and MarkerFile lines) in .vhdr (or .ahdr) and .vmrk
-% (or .amrk) files with a new file name. The copy keeps the extension of
-% the data file named by DataFile in the header. If that file is missing,
-% the data file defaults to <header name>.eeg.
+% (or .amrk) files with a new file name. The copy keeps the data file's
+% extension. It first tries DataFile from the header, then <header name>.eeg.
+% If neither exists, it looks in the DataFile folder for a unique match
+% to the full filename, ignoring case.
 % 
 % Usage:
 %   >> [com] = pop_copybv();   % a window pops up for input file and output files
@@ -82,7 +83,13 @@ if ~isempty(datafile)
     if exist(datafile, 'file') == 2
         datafile_in = datafile;
     elseif exist(datafile_in, 'file') ~= 2
-        error('pop_copybv:fileNotFound', 'Data file not found: %s or %s', datafile, datafile_in);
+        [folder, name, ext] = fileparts(datafile);
+        files = dir(fullfile(folder, '*'));
+        matches = files(~[files.isdir] & strcmpi({files.name}, [name ext]));
+        if numel(matches) ~= 1
+            error('pop_copybv:fileNotFound', 'Data file not found: %s or %s', datafile, datafile_in);
+        end
+        datafile_in = fullfile(folder, matches.name);
     end
 elseif exist(datafile_in, 'file') ~= 2
     error('pop_copybv:fileNotFound', 'Data file not found: %s', datafile_in);
