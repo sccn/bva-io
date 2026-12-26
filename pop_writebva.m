@@ -183,8 +183,14 @@ if ~isempty(EEG.event)
     time0ind = [];
     if EEG.trials > 1
         for index = 1:length(EEG.event)
+            if EEG.xmax == 0
+                % Time zero is the last sample, where the usual remainder is zero.
+                position = mod(EEG.event(index).latency - 1, EEG.pnts) + 1;
+            else
+                position = mod(EEG.event(index).latency, EEG.pnts);
+            end
             % tolerance of 0.1 sample: latencies read from a file are rounded
-            if abs(mod( EEG.event(index).latency, EEG.pnts) - (-EEG.xmin*EEG.srate+1)) < 0.1
+            if abs(position - (1 - EEG.xmin*EEG.srate)) < 0.1
                 time0ind = [ time0ind index ];
             end
         end
