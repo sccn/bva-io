@@ -4,6 +4,8 @@ This repository is a plugin for EEGLAB to import/export
 Brain Vision Analyzer EEG data files.
 
 # Version history
+v1.78 - Exporting epoched data writes the "Time 0" marker in every epoch when time zero falls between two samples and event times are rounded
+
 v1.77 - Copy and Rename uses the data file named in the header (.dat, .eeg or other) and keeps its extension and all markers; exporting continuous data no longer adds an empty event at sample 1
 
 v1.76 - pop_loadbva explains why a MATLAB file is not a Brain Vision Analyzer export and which import function to use; channel labels are kept when a data channel is not listed in Channels
